@@ -1,0 +1,15 @@
+# 评测镜像构建时排除以下内容
+.git
+.gitignore
+vendor/
+node_modules/
+dist/
+*.exe
+*.test
+*.out
+/server
+/lostfound
+
+# 本机构建产物
+bin/
+tmp/
