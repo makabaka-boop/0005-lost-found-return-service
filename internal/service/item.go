@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -42,11 +44,28 @@ func (s *ItemService) Get(ctx context.Context, id int64) (*model.Item, error) {
 
 // List 检索物品列表。
 func (s *ItemService) List(ctx context.Context, f repository.ItemFilter) ([]model.Item, int64, error) {
+	f = normalizeItemListFilter(f)
 	items, total, err := s.items.List(ctx, f)
 	if err != nil {
 		return nil, 0, model.Internal()
 	}
 	return items, total, nil
+}
+
+// normalizeItemListFilter applies API defaults before a list reaches storage.
+// Keeping the upper bound explicit also makes the generated SQL fully parameterized.
+func normalizeItemListFilter(f repository.ItemFilter) repository.ItemFilter {
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.PageSize < 1 {
+		f.PageSize = 20
+	}
+	if f.To == nil || strings.TrimSpace(*f.To) == "" {
+		to := time.Now().UTC().Format(time.RFC3339Nano)
+		f.To = &to
+	}
+	return f
 }
 
 // Close 关闭物品记录，写流水。

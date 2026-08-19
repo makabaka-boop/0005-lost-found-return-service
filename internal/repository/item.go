@@ -64,6 +64,7 @@ func (r *ItemRepository) GetByID(ctx context.Context, id int64) (*model.Item, bo
 
 // List 依据过滤条件分页返回。
 func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, int64, error) {
+	f = normalizeItemFilter(f)
 	where := ` WHERE 1=1`
 	args := make([]interface{}, 0, 8)
 	order := 1
@@ -73,7 +74,6 @@ func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, 
 		args = append(args, val)
 		order++
 	}
-
 	if f.Type != nil {
 		add(` AND type = $`+itoa(order), string(*f.Type))
 	}
@@ -96,7 +96,7 @@ func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, 
 		add(` AND occurred_at <= $`+itoa(order), *f.To)
 	} else {
 		// 未显式指定时间上界时，默认不出现在未来发生的记录。
-		add(` AND occurred_at <= now()`, nil)
+		where += ` AND occurred_at <= now()`
 	}
 
 	var total int64
@@ -142,6 +142,16 @@ func (r *ItemRepository) UpdateStatusTx(ctx context.Context, tx pgx.Tx, id int64
 }
 
 const itemSelect = `SELECT i.id, i.type, i.title, i.category, i.location, i.occurred_at, i.contact, i.contact_type, i.description, i.status, i.publisher_id, i.created_at, i.updated_at FROM items i`
+
+func normalizeItemFilter(f ItemFilter) ItemFilter {
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.PageSize < 1 {
+		f.PageSize = 20
+	}
+	return f
+}
 
 func itoa(n int) string {
 	return strconv.Itoa(n)
