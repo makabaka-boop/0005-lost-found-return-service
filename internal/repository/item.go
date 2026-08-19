@@ -73,6 +73,9 @@ func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, 
 		args = append(args, val)
 		order++
 	}
+	addUnbound := func(cond string) {
+		where += cond
+	}
 
 	if f.Type != nil {
 		add(` AND type = $`+itoa(order), string(*f.Type))
@@ -96,7 +99,7 @@ func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, 
 		add(` AND occurred_at <= $`+itoa(order), *f.To)
 	} else {
 		// 未显式指定时间上界时，默认不出现在未来发生的记录。
-		add(` AND occurred_at <= now()`, nil)
+		addUnbound(` AND occurred_at <= now()`)
 	}
 
 	var total int64

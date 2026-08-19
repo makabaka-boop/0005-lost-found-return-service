@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -42,6 +44,10 @@ func (s *ItemService) Get(ctx context.Context, id int64) (*model.Item, error) {
 
 // List 检索物品列表。
 func (s *ItemService) List(ctx context.Context, f repository.ItemFilter) ([]model.Item, int64, error) {
+	if f.To == nil || strings.TrimSpace(*f.To) == "" {
+		cutoff := time.Now().UTC().Format(time.RFC3339Nano)
+		f.To = &cutoff
+	}
 	items, total, err := s.items.List(ctx, f)
 	if err != nil {
 		return nil, 0, model.Internal()
