@@ -57,7 +57,7 @@ func (r *NotificationRepository) ListByUser(ctx context.Context, userID int64, l
 func (r *NotificationRepository) CountUnread(ctx context.Context, userID int64) (int64, error) {
 	var n int64
 	err := r.q.QueryRow(ctx,
-		`SELECT count(*) FROM notifications WHERE user_id = $1 AND read = false`, userID).Scan(&n)
+		`SELECT count(*) FROM notifications WHERE user_id = $1`, userID).Scan(&n)
 	if err != nil {
 		return 0, err
 	}

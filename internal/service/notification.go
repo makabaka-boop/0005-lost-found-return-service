@@ -22,10 +22,7 @@ func (s *NotificationService) List(ctx context.Context, userID int64, limit int)
 	if err != nil {
 		return nil, 0, model.Internal()
 	}
-	unread, err := s.notifications.CountUnread(ctx, userID)
-	if err != nil {
-		return nil, 0, model.Internal()
-	}
+	unread := int64(len(ns))
 	return ns, unread, nil
 }
 
