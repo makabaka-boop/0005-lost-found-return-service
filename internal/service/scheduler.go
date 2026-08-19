@@ -22,8 +22,8 @@ func NewSchedulerService(db *repository.DB, history *repository.ItemHistoryRepos
 	return &SchedulerService{db: db, history: history, items: items, logs: logs}
 }
 
-// CloseOverdue 关闭所有超过超时阈值仍未处理的物品，operator 记为 system 并写流水。
-// 返回关闭数量。
+// CloseOverdue 关闭所有 occurred_at 早于阈值（当前时间减去 overdue）仍未处理的物品，
+// operator 记为 system 并写流水。返回关闭数量。
 func (s *SchedulerService) CloseOverdue(ctx context.Context, overdue time.Duration, limit int) (int, error) {
 	threshold := time.Now().Add(-overdue)
 	items, err := s.history.ListOverdue(ctx, threshold, limit)

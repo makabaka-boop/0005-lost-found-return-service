@@ -25,14 +25,14 @@ type OverdueItem struct {
 	CreatedAt time.Time        `json:"created_at"`
 }
 
-// ListOverdue 返回 created_at 早于 threshold 且仍未关闭/归还的未处理物品。
+// ListOverdue 返回 occurred_at 早于 threshold 且仍未关闭/归还的未处理物品。
 func (r *ItemHistoryRepository) ListOverdue(ctx context.Context, threshold time.Time, limit int) ([]OverdueItem, error) {
 	if limit <= 0 {
 		limit = 100
 	}
 	rows, err := r.q.Query(ctx,
 		`SELECT id, status, created_at FROM items
-		 WHERE created_at < $1 AND status NOT IN ('RETURNED','CLOSED')
+		 WHERE occurred_at < $1 AND status NOT IN ('RETURNED','CLOSED')
 		 ORDER BY created_at, id LIMIT $2`, threshold, limit)
 	if err != nil {
 		return nil, err
