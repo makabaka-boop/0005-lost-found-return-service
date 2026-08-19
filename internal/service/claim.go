@@ -25,12 +25,9 @@ func NewClaimService(db *repository.DB, items *repository.ItemRepository, claims
 
 // Submit 提交认领申请：物品 PENDING -> MATCHED 并写流水。
 func (s *ClaimService) Submit(ctx context.Context, itemID, claimantID int64, description, proof string) (*model.Claim, *model.Item, error) {
-	item, ok, err := s.items.GetByID(ctx, itemID)
+	item, _, err := s.items.GetByID(ctx, itemID)
 	if err != nil {
 		return nil, nil, model.Internal()
-	}
-	if !ok {
-		return nil, nil, model.NotFound("item")
 	}
 	if item.Status == model.StatusClosed || item.Status == model.StatusReturned {
 		return nil, nil, model.Conflict("item is closed or returned", "status")
