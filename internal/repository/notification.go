@@ -36,7 +36,10 @@ func (r *NotificationRepository) ListByUser(ctx context.Context, userID int64, l
 	}
 	rows, err := r.q.Query(ctx,
 		`SELECT id, user_id, item_id, kind, message, read, created_at
-		 FROM notifications WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`, userID, limit)
+		 FROM notifications
+		 WHERE user_id = $1 AND read = false
+		 ORDER BY created_at DESC, id DESC
+		 LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +60,9 @@ func (r *NotificationRepository) ListByUser(ctx context.Context, userID int64, l
 func (r *NotificationRepository) CountUnread(ctx context.Context, userID int64) (int64, error) {
 	var n int64
 	err := r.q.QueryRow(ctx,
-		`SELECT count(*) FROM notifications WHERE user_id = $1`, userID).Scan(&n)
+		`SELECT count(*)
+		 FROM notifications
+		 WHERE user_id = $1 AND read = false`, userID).Scan(&n)
 	if err != nil {
 		return 0, err
 	}
@@ -66,7 +71,10 @@ func (r *NotificationRepository) CountUnread(ctx context.Context, userID int64) 
 
 // MarkAllRead 将指定用户全部通知标记为已读。
 func (r *NotificationRepository) MarkAllRead(ctx context.Context, userID int64) (int64, error) {
-	tag, err := r.q.Exec(ctx, `UPDATE notifications SET read = true WHERE user_id = $1`, userID)
+	tag, err := r.q.Exec(ctx,
+		`UPDATE notifications
+		 SET read = true
+		 WHERE user_id = $1 AND read = false`, userID)
 	if err != nil {
 		return 0, err
 	}
