@@ -25,9 +25,12 @@ func NewClaimService(db *repository.DB, items *repository.ItemRepository, claims
 
 // Submit 提交认领申请：物品 PENDING -> MATCHED 并写流水。
 func (s *ClaimService) Submit(ctx context.Context, itemID, claimantID int64, description, proof string) (*model.Claim, *model.Item, error) {
-	item, _, err := s.items.GetByID(ctx, itemID)
+	item, ok, err := s.items.GetByID(ctx, itemID)
 	if err != nil {
 		return nil, nil, model.Internal()
+	}
+	if !ok || item == nil {
+		return nil, nil, model.NotFound("item")
 	}
 	if item.Status == model.StatusClosed || item.Status == model.StatusReturned {
 		return nil, nil, model.Conflict("item is closed or returned", "status")
@@ -113,7 +116,7 @@ func (s *ClaimService) Verify(ctx context.Context, claimID, reviewerID int64, ap
 	if err != nil {
 		return nil, nil, model.Internal()
 	}
-	if !ok {
+	if !ok || item == nil {
 		return nil, nil, model.NotFound("item")
 	}
 	if !model.CanTransition(item.Status, model.StatusVerified) {
@@ -160,7 +163,7 @@ func (s *ClaimService) Return(ctx context.Context, itemID, operatorID int64, rea
 	if err != nil {
 		return nil, model.Internal()
 	}
-	if !ok {
+	if !ok || item == nil {
 		return nil, model.NotFound("item")
 	}
 	if !model.CanTransition(item.Status, model.StatusReturned) {

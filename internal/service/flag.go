@@ -24,11 +24,11 @@ func NewFlagService(db *repository.DB, flags *repository.FlagRepository, items *
 
 // Submit 用户举报可疑物品。
 func (s *FlagService) Submit(ctx context.Context, itemID, reporterID int64, reason string) (*model.Flag, error) {
-	_, ok, err := s.items.GetByID(ctx, itemID)
+	item, ok, err := s.items.GetByID(ctx, itemID)
 	if err != nil {
 		return nil, model.Internal()
 	}
-	if !ok {
+	if !ok || item == nil {
 		return nil, model.NotFound("item")
 	}
 	reason = strings.TrimSpace(reason)

@@ -34,7 +34,7 @@ func (s *ItemService) Get(ctx context.Context, id int64) (*model.Item, error) {
 	if err != nil {
 		return nil, model.Internal()
 	}
-	if !ok {
+	if !ok || item == nil {
 		return nil, model.NotFound("item")
 	}
 	return item, nil
@@ -55,7 +55,7 @@ func (s *ItemService) Close(ctx context.Context, id, operatorID int64, reason st
 	if err != nil {
 		return nil, model.Internal()
 	}
-	if !ok {
+	if !ok || item == nil {
 		return nil, model.NotFound("item")
 	}
 	if item.Status == model.StatusClosed {

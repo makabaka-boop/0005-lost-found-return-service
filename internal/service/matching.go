@@ -30,7 +30,7 @@ func (s *MatchingService) Suggest(ctx context.Context, itemID int64, window time
 	if err != nil {
 		return nil, model.Internal()
 	}
-	if !ok {
+	if !ok || target == nil {
 		return nil, model.NotFound("item")
 	}
 	candidates, err := s.matching.FindCandidates(ctx, target, window, 20)

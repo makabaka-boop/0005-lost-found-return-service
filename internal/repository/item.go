@@ -54,7 +54,7 @@ func (r *ItemRepository) GetByID(ctx context.Context, id int64) (*model.Item, bo
 			&item.Contact, &item.ContactType, &item.Description, &item.Status, &item.PublisherID,
 			&item.CreatedAt, &item.UpdatedAt)
 	if err == pgx.ErrNoRows {
-		return nil, true, nil
+		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, err
