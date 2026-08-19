@@ -135,7 +135,7 @@ func buildFilter(q url.Values) repository.ItemFilter {
 		f.To = &v
 	}
 	if v := q.Get("page"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
 			f.Page = n
 		}
 	}

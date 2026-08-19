@@ -104,7 +104,7 @@ func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, 
 		return nil, 0, err
 	}
 
-	args = append(args, f.PageSize, (f.Page-1)*f.PageSize)
+	args = append(args, f.PageSize, f.Page*f.PageSize)
 	limit := ` LIMIT $` + itoa(len(args)-1) + ` OFFSET $` + itoa(len(args))
 	rows, err := r.q.Query(ctx, itemSelect+where+` ORDER BY created_at DESC`+limit, args...)
 	if err != nil {
