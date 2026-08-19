@@ -64,49 +64,45 @@ func (r *ItemRepository) GetByID(ctx context.Context, id int64) (*model.Item, bo
 
 // List 依据过滤条件分页返回。
 func (r *ItemRepository) List(ctx context.Context, f ItemFilter) ([]model.Item, int64, error) {
-	where := ` WHERE 1=1`
-	args := make([]interface{}, 0, 8)
-	order := 1
-
-	add := func(cond string, val interface{}) {
-		where += cond
-		args = append(args, val)
-		order++
-	}
+	query := newFilterQuery()
 
 	if f.Type != nil {
-		add(` AND type = $`+itoa(order), string(*f.Type))
+		query.addParameter(` AND type = `+query.nextParameter(), string(*f.Type))
 	}
 	if f.Category != nil {
-		add(` AND category = $`+itoa(order), *f.Category)
+		query.addParameter(` AND category = `+query.nextParameter(), *f.Category)
 	}
 	if f.Status != nil {
-		add(` AND status = $`+itoa(order), string(*f.Status))
+		query.addParameter(` AND status = `+query.nextParameter(), string(*f.Status))
 	}
 	if f.Keyword != nil && *f.Keyword != "" {
-		add(` AND (title ILIKE $`+itoa(order)+` OR description ILIKE $`+itoa(order)+`)`, "%"+*f.Keyword+"%")
+		parameter := query.nextParameter()
+		query.addParameter(` AND (title ILIKE `+parameter+` OR description ILIKE `+parameter+`)`, "%"+*f.Keyword+"%")
 	}
 	if f.Location != nil && *f.Location != "" {
-		add(` AND location ILIKE $`+itoa(order), "%"+*f.Location+"%")
+		query.addParameter(` AND location ILIKE `+query.nextParameter(), "%"+*f.Location+"%")
 	}
 	if f.From != nil && *f.From != "" {
-		add(` AND occurred_at >= $`+itoa(order), *f.From)
+		query.addParameter(` AND occurred_at >= `+query.nextParameter(), *f.From)
 	}
 	if f.To != nil && *f.To != "" {
-		add(` AND occurred_at <= $`+itoa(order), *f.To)
+		query.addParameter(` AND occurred_at <= `+query.nextParameter(), *f.To)
 	} else {
 		// 未显式指定时间上界时，默认不出现在未来发生的记录。
-		add(` AND occurred_at <= now()`, nil)
+		query.addCondition(` AND occurred_at <= now()`)
 	}
 
 	var total int64
-	if err := r.q.QueryRow(ctx, `SELECT count(*) FROM items`+where, args...).Scan(&total); err != nil {
+	if err := r.q.QueryRow(ctx, `SELECT count(*) FROM items`+query.where, query.args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
+	limitParameter := `$` + itoa(len(query.args)+1)
+	offsetParameter := `$` + itoa(len(query.args)+2)
+	args := append([]interface{}{}, query.args...)
 	args = append(args, f.PageSize, (f.Page-1)*f.PageSize)
-	limit := ` LIMIT $` + itoa(len(args)-1) + ` OFFSET $` + itoa(len(args))
-	rows, err := r.q.Query(ctx, itemSelect+where+` ORDER BY created_at DESC`+limit, args...)
+	limit := ` LIMIT ` + limitParameter + ` OFFSET ` + offsetParameter
+	rows, err := r.q.Query(ctx, itemSelect+query.where+` ORDER BY created_at DESC`+limit, args...)
 	if err != nil {
 		return nil, 0, err
 	}

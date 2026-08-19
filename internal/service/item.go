@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -42,11 +44,36 @@ func (s *ItemService) Get(ctx context.Context, id int64) (*model.Item, error) {
 
 // List 检索物品列表。
 func (s *ItemService) List(ctx context.Context, f repository.ItemFilter) ([]model.Item, int64, error) {
+	if err := validateItemListFilter(f); err != nil {
+		return nil, 0, err
+	}
 	items, total, err := s.items.List(ctx, f)
 	if err != nil {
 		return nil, 0, model.Internal()
 	}
 	return items, total, nil
+}
+
+func validateItemListFilter(f repository.ItemFilter) *model.AppError {
+	var from, to time.Time
+	if f.From != nil && strings.TrimSpace(*f.From) != "" {
+		parsed, err := time.Parse(time.RFC3339, *f.From)
+		if err != nil {
+			return model.BadRequest("invalid_from", "from must be RFC3339", "from", nil)
+		}
+		from = parsed
+	}
+	if f.To != nil && strings.TrimSpace(*f.To) != "" {
+		parsed, err := time.Parse(time.RFC3339, *f.To)
+		if err != nil {
+			return model.BadRequest("invalid_to", "to must be RFC3339", "to", nil)
+		}
+		to = parsed
+	}
+	if !from.IsZero() && !to.IsZero() && from.After(to) {
+		return model.BadRequest("invalid_time_range", "from must not be after to", "to", nil)
+	}
+	return nil
 }
 
 // Close 关闭物品记录，写流水。
