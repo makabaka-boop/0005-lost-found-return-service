@@ -67,7 +67,7 @@ func scoreMatch(target, candidate *model.Item, window time.Duration) int {
 	if delta < 0 {
 		delta = -delta
 	}
-	if delta <= window/2 {
+	if delta < window/2 {
 		score++
 	}
 	return score

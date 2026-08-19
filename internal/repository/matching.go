@@ -36,7 +36,7 @@ func (r *MatchingRepository) FindCandidates(ctx context.Context, target *model.I
 	upper := target.OccurredAt.Add(window)
 
 	rows, err := r.q.Query(ctx,
-		itemSelect+` WHERE i.type = $1 AND i.category = $2 AND i.occurred_at >= $3 AND i.occurred_at <= $4
+		itemSelect+` WHERE i.type = $1 AND i.category = $2 AND i.occurred_at > $3 AND i.occurred_at < $4
 		 ORDER BY i.created_at DESC LIMIT $5`,
 		string(opposite), target.Category, lower, upper, limit)
 	if err != nil {
